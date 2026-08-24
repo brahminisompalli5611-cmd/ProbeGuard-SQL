@@ -1,8 +1,14 @@
-.venv/
+# Python bytecode and test artifacts
 __pycache__/
+*.py[cod]
 .pytest_cache/
-.env
-*.pyc
-audit_logs.jsonl
-database/demo.db
 
+# Virtual environments and Streamlit local configuration
+.venv/
+.streamlit/secrets.toml
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
