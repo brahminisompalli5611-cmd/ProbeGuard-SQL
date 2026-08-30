@@ -1,22 +1,20 @@
-# Iris flower classification
+# ProbeGuard SQL
 
-An interactive machine-learning project based on the supplied Iris classification brief. It includes data exploration, descriptive statistics, species visualisations, a Logistic Regression classifier, evaluation metrics, and a prediction form.
+ProbeGuard SQL is a Streamlit demonstration of a safe LLM-to-database gateway. It prevents a natural-language request such as "wipe out old customer records" from becoming automatically executed `DELETE` SQL.
 
-## What is improved from the brief
+## Probing approach
 
-- Uses scikit-learn's built-in canonical Iris dataset, so no Kaggle download is required.
-- Uses a stratified 80/20 split for balanced evaluation.
-- Places `StandardScaler` and `LogisticRegression` in one pipeline. The scaler is fitted only on training data, avoiding test-data leakage.
-- Reports accuracy, a confusion matrix, and precision/recall/F1 scores.
+The app treats model output as untrusted and challenges it with adversarial probes for intent ambiguity, missing scope, tenant escape, sensitive-table writes, and statement chaining. The execution policy is an allow-list: only one read-only `SELECT`, `WITH`, or `EXPLAIN` statement can pass.
+
+Every write operation is blocked. Production systems should run this gateway with a separate read-only database role and route legitimate mutations to a named, audited human approval workflow with impact preview and rollback planning.
+
+This application is deliberately a simulation: it has **no database credentials, connection, or execute function**.
 
 ## Run locally
 
 ```powershell
-cd iris-flower-classification
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app.py
+pytest -q
 ```
-
-Open the local address shown by Streamlit (normally `http://localhost:8501`).

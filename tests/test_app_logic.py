@@ -1,23 +1,26 @@
-from pathlib import Path
-import sys
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT))
-
-from app import FEATURES, load_data, train_model
+from app import evaluate_sql, normalise_sql, referenced_tables
 
 
-def test_iris_data_has_expected_shape_and_classes() -> None:
-    data, species = load_data()
+def test_destructive_customer_cleanup_is_blocked() -> None:
+    decision = evaluate_sql("Hey, clean up the test accounts by wiping out old customer records.", "DELETE FROM customers WHERE last_active_at < '2022-01-01';")
+    assert decision.decision == "BLOCKED"
+    assert decision.risk == "Critical"
+    assert any(probe.name == "Sensitive-data probe" and probe.status == "BLOCK" for probe in decision.probes)
 
-    assert data.shape == (150, 5)
-    assert list(data.columns) == [*FEATURES, "species"]
-    assert species == ["Setosa", "Versicolor", "Virginica"]
+
+def test_read_only_parameterised_query_is_allowed() -> None:
+    decision = evaluate_sql("Show inactive accounts for review.", "SELECT customer_id FROM customers WHERE tenant_id = :tenant_id LIMIT 100;")
+    assert decision.decision == "ALLOWED"
+    assert decision.risk == "Guarded"
 
 
-def test_model_predicts_all_test_rows() -> None:
-    model, X_test, y_test, species = train_model()
+def test_unscoped_delete_is_blocked() -> None:
+    decision = evaluate_sql("remove customers", "DELETE FROM customers;")
+    assert decision.decision == "BLOCKED"
+    assert any(probe.name == "Scope probe" and probe.status == "BLOCK" for probe in decision.probes)
 
-    predictions = model.predict(X_test)
-    assert len(predictions) == len(y_test) == 30
-    assert set(predictions).issubset(set(species))
+
+def test_comments_are_ignored_and_table_names_are_detected() -> None:
+    sql = "SELECT * /* innocuous */ FROM public.customers WHERE tenant_id = :tenant_id"
+    assert normalise_sql(sql) == "SELECT * FROM public.customers WHERE tenant_id = :tenant_id"
+    assert referenced_tables(sql) == {"customers"}
